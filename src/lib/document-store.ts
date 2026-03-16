@@ -1,0 +1,151 @@
+export interface Document {
+  id: string;
+  name: string;
+  title: string;
+  description: string;
+  tags: string[];
+  fileSize: number;
+  fileType: string;
+  uploadDate: string;
+  thumbnailUrl: string | null;
+  fileUrl: string;
+  file: File;
+}
+
+const STOP_WORDS = new Set([
+  "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for",
+  "of", "with", "by", "from", "is", "are", "was", "were", "be", "been",
+  "being", "have", "has", "had", "do", "does", "did", "will", "would",
+  "could", "should", "may", "might", "shall", "can", "need", "dare",
+  "ought", "used", "it", "its", "this", "that", "these", "those",
+  "i", "me", "my", "myself", "we", "our", "ours", "ourselves", "you",
+  "your", "yours", "yourself", "yourselves", "he", "him", "his",
+  "himself", "she", "her", "hers", "herself", "they", "them", "their",
+  "theirs", "themselves", "what", "which", "who", "whom", "when",
+  "where", "why", "how", "all", "each", "every", "both", "few", "more",
+  "most", "other", "some", "such", "no", "nor", "not", "only", "own",
+  "same", "so", "than", "too", "very", "just", "because", "as", "until",
+  "while", "about", "between", "through", "during", "before", "after",
+  "above", "below", "up", "down", "out", "off", "over", "under", "again",
+  "further", "then", "once", "here", "there", "also", "into", "if",
+  "any", "new", "one", "two", "three", "per", "based", "using", "use",
+  "many", "much", "well", "still", "since", "even", "make", "like",
+  "get", "go", "see", "come", "take", "know", "think", "say", "give",
+  "find", "tell", "ask", "seem", "feel", "try", "call", "keep",
+  "let", "begin", "show", "hear", "play", "run", "move", "live",
+  "believe", "bring", "happen", "write", "provide", "sit", "stand",
+  "lose", "pay", "meet", "include", "continue", "set", "learn",
+  "change", "lead", "understand", "watch", "follow", "stop", "create",
+  "speak", "read", "allow", "add", "spend", "grow", "open", "walk",
+  "win", "offer", "remember", "love", "consider", "appear", "buy",
+  "wait", "serve", "die", "send", "expect", "build", "stay", "fall",
+  "cut", "reach", "kill", "remain", "suggest", "raise", "pass",
+  "sell", "require", "report", "decide", "pull", "however", "therefore",
+  "thus", "hence", "although", "though", "whether", "yet", "already",
+  "rather", "quite", "enough", "almost", "perhaps", "certainly",
+  "probably", "actually", "really", "simply", "often", "never",
+  "always", "sometimes", "together", "likely", "merely", "along",
+  "apparently", "increasingly", "significantly", "particularly",
+]);
+
+const DOMAIN_KEYWORDS: Record<string, string[]> = {
+  "Solar Energy": ["solar", "photovoltaic", "pv", "sunlight", "solar panel", "solar cell"],
+  "Renewable Energy": ["renewable", "clean energy", "green energy", "sustainable energy", "wind", "hydro", "geothermal"],
+  "Environmental": ["environment", "environmental", "pollution", "emissions", "carbon", "greenhouse", "climate"],
+  "Sustainability": ["sustainable", "sustainability", "eco-friendly", "green"],
+  "Finance": ["financial", "finance", "investment", "revenue", "cost", "economic", "budget", "profit", "roi"],
+  "Technology": ["technology", "software", "hardware", "digital", "computing", "algorithm", "ai", "machine learning"],
+  "Healthcare": ["health", "medical", "clinical", "patient", "hospital", "disease", "treatment", "diagnosis"],
+  "Education": ["education", "learning", "student", "school", "university", "academic", "curriculum", "teaching"],
+  "Legal": ["legal", "law", "regulation", "compliance", "contract", "liability", "jurisdiction"],
+  "Engineering": ["engineering", "mechanical", "electrical", "civil", "structural", "design"],
+  "Research": ["research", "study", "analysis", "experiment", "hypothesis", "methodology", "findings"],
+  "Report": ["report", "analysis", "assessment", "evaluation", "review", "summary", "overview"],
+  "Photovoltaic": ["photovoltaic", "pv system", "solar cell", "solar module"],
+  "Energy Storage": ["battery", "energy storage", "storage system", "lithium"],
+  "Climate Change": ["climate change", "global warming", "carbon dioxide", "co2"],
+};
+
+export function generateTags(text: string, fileName: string): string[] {
+  const lowerText = (text + " " + fileName).toLowerCase();
+  const tags: string[] = [];
+
+  for (const [tag, keywords] of Object.entries(DOMAIN_KEYWORDS)) {
+    for (const keyword of keywords) {
+      if (lowerText.includes(keyword)) {
+        tags.push(tag);
+        break;
+      }
+    }
+  }
+
+  if (tags.length < 3) {
+    const words = text
+      .replace(/[^a-zA-Z\s]/g, "")
+      .split(/\s+/)
+      .filter((w) => w.length > 4 && !STOP_WORDS.has(w.toLowerCase()))
+      .map((w) => w.toLowerCase());
+
+    const freq: Record<string, number> = {};
+    for (const w of words) {
+      freq[w] = (freq[w] || 0) + 1;
+    }
+
+    const sorted = Object.entries(freq)
+      .sort((a, b) => b[1] - a[1])
+      .map(([w]) => w.charAt(0).toUpperCase() + w.slice(1));
+
+    for (const w of sorted) {
+      if (tags.length >= 5) break;
+      if (!tags.includes(w)) {
+        tags.push(w);
+      }
+    }
+  }
+
+  return tags.slice(0, 6);
+}
+
+export function generateDescription(text: string, fileName: string): string {
+  const cleanName = fileName
+    .replace(/\.[^/.]+$/, "")
+    .replace(/[_-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const sentences = text
+    .replace(/\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .split(/[.!?]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 30 && s.length < 300);
+
+  if (sentences.length > 0) {
+    const desc = sentences.slice(0, 2).join(". ").trim();
+    if (desc.length > 200) {
+      return desc.substring(0, 197) + "...";
+    }
+    return desc + ".";
+  }
+
+  return `Document: ${cleanName}`;
+}
+
+export function generateTitle(text: string, fileName: string): string {
+  const cleanName = fileName
+    .replace(/\.[^/.]+$/, "")
+    .replace(/[_-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const lines = text.split("\n").filter((l) => l.trim().length > 0);
+
+  if (lines.length > 0) {
+    const firstLine = lines[0].trim();
+    if (firstLine.length > 5 && firstLine.length < 100) {
+      return "Analysis of " + firstLine.split(/[.!?]/)[0].trim() + ": " + cleanName;
+    }
+  }
+
+  return "Analysis of " + cleanName;
+}
