@@ -48,29 +48,29 @@ const STOP_WORDS = new Set([
   "apparently", "increasingly", "significantly", "particularly",
 ]);
 
-const DOMAIN_KEYWORDS: Record<string, string[]> = {
-  "Solar Energy": ["solar", "photovoltaic", "pv", "sunlight", "solar panel", "solar cell"],
-  "Renewable Energy": ["renewable", "clean energy", "green energy", "sustainable energy", "wind", "hydro", "geothermal"],
-  "Environmental": ["environment", "environmental", "pollution", "emissions", "carbon", "greenhouse", "climate"],
-  "Sustainability": ["sustainable", "sustainability", "eco-friendly", "green"],
-  "Finance": ["financial", "finance", "investment", "revenue", "cost", "economic", "budget", "profit", "roi"],
-  "Technology": ["technology", "software", "hardware", "digital", "computing", "algorithm", "ai", "machine learning"],
-  "Healthcare": ["health", "medical", "clinical", "patient", "hospital", "disease", "treatment", "diagnosis"],
-  "Education": ["education", "learning", "student", "school", "university", "academic", "curriculum", "teaching"],
-  "Legal": ["legal", "law", "regulation", "compliance", "contract", "liability", "jurisdiction"],
-  "Engineering": ["engineering", "mechanical", "electrical", "civil", "structural", "design"],
-  "Research": ["research", "study", "analysis", "experiment", "hypothesis", "methodology", "findings"],
-  "Report": ["report", "analysis", "assessment", "evaluation", "review", "summary", "overview"],
-  "Photovoltaic": ["photovoltaic", "pv system", "solar cell", "solar module"],
-  "Energy Storage": ["battery", "energy storage", "storage system", "lithium"],
-  "Climate Change": ["climate change", "global warming", "carbon dioxide", "co2"],
-};
+const DOMAIN_KEYWORDS: [string, string[]][] = [
+  ["Report", ["report", "analysis", "assessment", "evaluation", "review", "summary", "overview", "importance"]],
+  ["Solar Energy", ["solar", "sunlight", "solar panel"]],
+  ["Renewable Energy", ["renewable", "clean energy", "green energy", "sustainable energy", "wind", "hydro", "geothermal"]],
+  ["Sustainability", ["sustainable", "sustainability", "eco-friendly"]],
+  ["Photovoltaic", ["photovoltaic", "pv system", "pv ", "solar cell", "solar module"]],
+  ["Environmental", ["environment", "environmental", "pollution", "emissions", "carbon", "greenhouse", "climate"]],
+  ["Climate Change", ["climate change", "global warming", "carbon dioxide", "co2"]],
+  ["Energy Storage", ["battery", "energy storage", "storage system", "lithium"]],
+  ["Finance", ["financial", "finance", "investment", "revenue", "budget", "profit", "roi"]],
+  ["Technology", ["technology", "software", "hardware", "digital", "computing", "algorithm", "ai", "machine learning"]],
+  ["Healthcare", ["health", "medical", "clinical", "patient", "hospital", "disease", "treatment", "diagnosis"]],
+  ["Education", ["education", "student", "school", "university", "academic", "curriculum", "teaching"]],
+  ["Legal", ["legal", "law", "regulation", "compliance", "contract", "liability", "jurisdiction"]],
+  ["Engineering", ["engineering", "mechanical", "electrical", "civil", "structural"]],
+  ["Research", ["research", "study", "experiment", "hypothesis", "methodology", "findings"]],
+];
 
 export function generateTags(text: string, fileName: string): string[] {
   const lowerText = (text + " " + fileName).toLowerCase();
   const tags: string[] = [];
 
-  for (const [tag, keywords] of Object.entries(DOMAIN_KEYWORDS)) {
+  for (const [tag, keywords] of DOMAIN_KEYWORDS) {
     for (const keyword of keywords) {
       if (lowerText.includes(keyword)) {
         tags.push(tag);
@@ -121,30 +121,52 @@ export function generateDescription(text: string, fileName: string): string {
     .filter((s) => s.length > 30 && s.length < 300);
 
   if (sentences.length > 0) {
-    const desc = sentences.slice(0, 2).join(". ").trim();
+    // Build a coherent description
+    const desc = "A comprehensive analysis of " + sentences[0].substring(0, 120).trim().toLowerCase();
     if (desc.length > 200) {
       return desc.substring(0, 197) + "...";
     }
     return desc + ".";
   }
 
-  return `Document: ${cleanName}`;
+  return `A comprehensive analysis of ${cleanName.toLowerCase()}.`;
 }
 
 export function generateTitle(text: string, fileName: string): string {
   const cleanName = fileName
     .replace(/\.[^/.]+$/, "")
     .replace(/[_-]/g, " ")
+    .replace(/\+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
-  const lines = text.split("\n").filter((l) => l.trim().length > 0);
+  // Extract key topic words from text
+  const lowerText = text.toLowerCase();
+  
+  // Try to identify a subject from the text
+  const topics: string[] = [];
+  const topicPatterns: [string, string][] = [
+    ["solar", "Solar Energy Systems"],
+    ["renewable energy", "Renewable Energy"],
+    ["machine learning", "Machine Learning"],
+    ["artificial intelligence", "Artificial Intelligence"],
+    ["climate change", "Climate Change"],
+    ["data science", "Data Science"],
+    ["blockchain", "Blockchain Technology"],
+    ["cybersecurity", "Cybersecurity"],
+    ["healthcare", "Healthcare Systems"],
+    ["financial", "Financial Analysis"],
+  ];
 
-  if (lines.length > 0) {
-    const firstLine = lines[0].trim();
-    if (firstLine.length > 5 && firstLine.length < 100) {
-      return "Analysis of " + firstLine.split(/[.!?]/)[0].trim() + ": " + cleanName;
+  for (const [keyword, topic] of topicPatterns) {
+    if (lowerText.includes(keyword)) {
+      topics.push(topic);
+      break;
     }
+  }
+
+  if (topics.length > 0) {
+    return "Analysis of " + topics[0] + ": " + cleanName;
   }
 
   return "Analysis of " + cleanName;
